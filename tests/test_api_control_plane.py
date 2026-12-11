@@ -12,7 +12,7 @@ from app.main import create_app
 
 class TestApiControlPlane(unittest.TestCase):
     def test_end_to_end_invoice_injection_and_ticket_approval(self) -> None:
-        source_margin = Path.home() / "margin-pulse"
+        source_margin = Path(__file__).resolve().parent / "fixtures" / "margin-pulse"
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             sandbox_margin = tmp_path / "margin-pulse"

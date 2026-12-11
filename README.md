@@ -1,5 +1,6 @@
 # ERP Command Center (`erp-command-center`)
 
+[![CI Pipeline](https://github.com/azkafazapranajaya2007-cell/erp-command-center/actions/workflows/ci.yml/badge.svg)](https://github.com/azkafazapranajaya2007-cell/erp-command-center/actions/workflows/ci.yml)
 [![Architecture diagram of azkafazapranajaya2007-cell/erp-command-center](https://gitdiagram.com/azkafazapranajaya2007-cell/erp-command-center/diagram.png)](https://gitdiagram.com/azkafazapranajaya2007-cell/erp-command-center?utm_source=readme&utm_medium=picture)
 
 **Event-Driven Distributed Control Plane & Operational Governance Tower** bridging `procure-match`, `margin-pulse`, and `finflow-ledger` via Redis Streams, FastAPI, WebSockets, and SQLite.
