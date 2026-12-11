@@ -1,5 +1,7 @@
 # ERP Command Center (`erp-command-center`)
 
+**Live Interactive Demo:** [https://azkafazapranajaya2007-cell.github.io/erp-command-center/](https://azkafazapranajaya2007-cell.github.io/erp-command-center/)
+
 [![CI Pipeline](https://github.com/azkafazapranajaya2007-cell/erp-command-center/actions/workflows/ci.yml/badge.svg)](https://github.com/azkafazapranajaya2007-cell/erp-command-center/actions/workflows/ci.yml)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/azkafazapranajaya2007-cell/erp-command-center)
 [![Architecture diagram of azkafazapranajaya2007-cell/erp-command-center](https://gitdiagram.com/azkafazapranajaya2007-cell/erp-command-center/diagram.png)](https://gitdiagram.com/azkafazapranajaya2007-cell/erp-command-center?utm_source=readme&utm_medium=picture)
