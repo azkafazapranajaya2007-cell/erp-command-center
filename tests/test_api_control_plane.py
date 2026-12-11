@@ -17,6 +17,7 @@ class TestApiControlPlane(unittest.TestCase):
             tmp_path = Path(tmp)
             sandbox_margin = tmp_path / "margin-pulse"
             shutil.copytree(source_margin / "db", sandbox_margin / "db")
+            shutil.copytree(source_margin / "src", sandbox_margin / "src")
             shutil.copytree(source_margin / "data" / "samples", sandbox_margin / "data" / "samples")
             if (source_margin / "data" / "margin_pulse.db").exists():
                 (sandbox_margin / "data").mkdir(parents=True, exist_ok=True)
