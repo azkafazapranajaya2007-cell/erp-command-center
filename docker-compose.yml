@@ -1,0 +1,31 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: erp-redis-bus
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  control-plane:
+    build: .
+    container_name: erp-control-plane
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PROCURE_MATCH_DIR: /workspace/procure-match
+      MARGIN_PULSE_DIR: /workspace/margin-pulse
+      FINFLOW_LEDGER_DIR: /workspace/finflow-ledger
+    volumes:
+      - .:/workspace/erp-command-center
+      - ../procure-match:/workspace/procure-match
+      - ../margin-pulse:/workspace/margin-pulse
+      - ../finflow-ledger:/workspace/finflow-ledger
+    depends_on:
+      redis:
+        condition: service_healthy
