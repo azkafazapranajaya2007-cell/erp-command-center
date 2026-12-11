@@ -229,7 +229,7 @@ const StaticSandbox = (function () {
       state.sampleCount += 1;
       state.volatilityPct = Number(((state.volatilityPct * (state.sampleCount - 1) + variance) / state.sampleCount).toFixed(2));
       if (variance >= 10) {
-        state.skus[0].unitCost = Math.round(state.skus[0].unitCost * (1 + variance / 200));
+        state.skus[0].unitCost = Math.round(state.skus[0].unitCost * (1 + variance / 75));
       }
       state.audits.unshift({
         invoice_number: payload.invoice_number,
