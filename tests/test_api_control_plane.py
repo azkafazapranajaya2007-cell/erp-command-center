@@ -1,8 +1,15 @@
+import os
 import shutil
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+
+_FIXTURE_MARGIN = Path(__file__).resolve().parent / "fixtures" / "margin-pulse"
+os.environ.setdefault("MARGIN_PULSE_DIR", str(_FIXTURE_MARGIN))
+os.environ.setdefault("PROCURE_MATCH_DIR", tempfile.mkdtemp(prefix="procure_ci_"))
+os.environ.setdefault("FINFLOW_LEDGER_DIR", tempfile.mkdtemp(prefix="finflow_ci_"))
+
 
 from fastapi.testclient import TestClient
 
