@@ -71,7 +71,7 @@ def create_app(
 
     app = FastAPI(
         title="ERP Command Center — Distributed Autonomous Control Tower",
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
     )
     app.state.settings = settings

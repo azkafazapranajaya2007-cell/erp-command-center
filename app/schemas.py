@@ -9,7 +9,7 @@ EventType = Literal[
     "risk.evaluation_completed",
     "governance.ticket_resolved",
     "ledger.posting_completed",
-    "system.pipeline_triggered",
+    "system.pipeline_triggered", "system.sandbox_reset",
 ]
 
 

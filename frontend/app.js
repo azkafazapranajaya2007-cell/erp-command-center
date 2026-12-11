@@ -1,6 +1,22 @@
 let parChart = null;
 let latestSnapshot = null;
 
+const RBAC_KEYS = {
+  CONTROLLER: "ctrl-exec-2026",
+  OPERATOR: "op-demo-2026"
+};
+
+function getSelectedRole() {
+  const sel = document.getElementById("rbac-role-select");
+  return sel ? sel.value : "CONTROLLER";
+}
+
+function getAuthHeaders(extra) {
+  const role = getSelectedRole();
+  const base = { "X-API-Key": RBAC_KEYS[role] || RBAC_KEYS.CONTROLLER };
+  return Object.assign(base, extra || {});
+}
+
 function formatIDR(val) {
   const num = Math.round(Number(val || 0));
   const sign = num < 0 ? "-" : "";
@@ -42,7 +58,7 @@ function showToast(message, type) {
   setTimeout(function () {
     toast.style.opacity = "0";
     setTimeout(function () { toast.remove(); }, 300);
-  }, 3200);
+  }, 3500);
 }
 
 function parseZone(zoneStr) {
@@ -310,6 +326,18 @@ function renderSnapshot(snapshot) {
   }).join("");
 }
 
+async function fetchHealth() {
+  try {
+    const res = await fetch("/api/v1/health");
+    if (!res.ok) return;
+    const h = await res.json();
+    const el = document.getElementById("bus-backend");
+    if (el && h.event_bus_backend) {
+      el.textContent = h.event_bus_backend.replace("StreamBackend", "");
+    }
+  } catch (_) {}
+}
+
 async function fetchState() {
   try {
     const res = await fetch("/api/v1/state");
@@ -320,6 +348,61 @@ async function fetchState() {
     showToast("Failed to fetch state: " + err.message, "error");
   }
 }
+
+async function downloadAuditReport(fmt) {
+  try {
+    const res = await fetch("/api/v1/reports/audit-export?fmt=" + fmt, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    const blob = new Blob([text], { type: fmt === "csv" ? "text/csv" : "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "erp_audit_report." + fmt;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded erp_audit_report." + fmt, "success");
+  } catch (err) {
+    showToast("Export failed: " + err.message, "error");
+  }
+}
+
+document.getElementById("rbac-role-select").addEventListener("change", function () {
+  const role = getSelectedRole();
+  const badge = document.getElementById("governance-role-badge");
+  if (badge) badge.textContent = "Active Role: " + role;
+  showToast("Switched RBAC session to " + role, "info");
+});
+
+document.getElementById("btn-export-md").addEventListener("click", function () {
+  downloadAuditReport("md");
+});
+document.getElementById("btn-export-csv").addEventListener("click", function () {
+  downloadAuditReport("csv");
+});
+
+document.getElementById("btn-reset-demo").addEventListener("click", async function () {
+  const btn = document.getElementById("btn-reset-demo");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/v1/system/reset-demo", {
+      method: "POST",
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+    renderSnapshot(data.snapshot);
+    showToast("Demo sandbox reset to baseline state.", "success");
+  } catch (err) {
+    showToast("Reset blocked: " + err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 document.querySelectorAll(".nav-tab").forEach(function (btn) {
   btn.addEventListener("click", function () {
@@ -351,7 +434,7 @@ document.getElementById("ticket-queue").addEventListener("click", async function
   try {
     const res = await fetch("/api/v1/tickets/" + ticketId + "/resolve", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         decision: decision,
         reviewer: "Azka",
@@ -365,7 +448,7 @@ document.getElementById("ticket-queue").addEventListener("click", async function
   } catch (err) {
     btn.disabled = false;
     btn.textContent = oldLabel;
-    showToast("Ticket action error: " + err.message, "error");
+    showToast("RBAC / Ticket error: " + err.message, "error");
   }
 });
 
@@ -376,8 +459,12 @@ document.getElementById("btn-sync").addEventListener("click", async function () 
   spinner.classList.remove("hidden");
 
   try {
-    const res = await fetch("/api/v1/pipeline/trigger", { method: "POST" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    const res = await fetch("/api/v1/pipeline/trigger", {
+      method: "POST",
+      headers: getAuthHeaders()
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
     await fetchState();
     showToast("Closed-loop pipeline synchronization completed.", "success");
   } catch (err) {
@@ -407,7 +494,7 @@ document.getElementById("inject-form").addEventListener("submit", async function
   try {
     const res = await fetch("/api/v1/events/inject-invoice", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -453,5 +540,6 @@ function connectWebSocket() {
   };
 }
 
+fetchHealth();
 fetchState();
 connectWebSocket();

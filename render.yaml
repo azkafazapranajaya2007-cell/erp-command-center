@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: erp-command-center
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ERP_OPERATOR_KEY
+        value: op-demo-2026
+      - key: ERP_CONTROLLER_KEY
+        value: ctrl-exec-2026
+      - key: ERP_STRICT_RBAC
+        value: "true"

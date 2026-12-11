@@ -39,7 +39,7 @@
           <div class="w-6 h-6 rounded bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center">EC</div>
           <div>
             <div class="font-semibold text-slate-900 leading-none">ERP Control</div>
-            <div class="text-[11px] font-mono text-slate-500 mt-1">v1.0 · Control Plane</div>
+            <div class="text-[11px] font-mono text-slate-500 mt-1">v1.1 · Control Plane</div>
           </div>
         </div>
       </div>
@@ -65,9 +65,17 @@
         <span class="text-slate-500">Event Stream</span>
         <span id="ws-status" class="text-amber-600 font-semibold">CONNECTING</span>
       </div>
+      <div class="flex items-center justify-between text-[11px] font-mono">
+        <span class="text-slate-500">Broker</span>
+        <span id="bus-backend" class="text-slate-700 font-medium truncate max-w-[115px]">Detecting...</span>
+      </div>
       <div class="text-[11px] text-slate-500 leading-snug">
         Connected engines: <span class="font-mono text-slate-700">procure-match</span>, <span class="font-mono text-slate-700">margin-pulse</span>, <span class="font-mono text-slate-700">finflow-ledger</span>.
       </div>
+      <button id="btn-reset-demo" type="button"
+        class="w-full py-1.5 px-2.5 rounded border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 font-mono text-[11px] transition cursor-pointer">
+        Reset Demo Sandbox
+      </button>
     </div>
   </aside>
 
@@ -75,14 +83,33 @@
   <div class="flex-1 flex flex-col min-w-0">
 
     <!-- Top Breadcrumb & Action Bar -->
-    <header class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
+    <header class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
       <div class="flex items-center gap-2 text-xs">
         <span class="text-slate-400">Workspace</span>
         <span class="text-slate-300">/</span>
         <span id="page-title" class="font-semibold text-slate-900">Operations & Risk Overview</span>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- RBAC Role Switcher -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-[11px] font-mono">
+          <span class="text-slate-500">RBAC:</span>
+          <select id="rbac-role-select" class="bg-transparent font-semibold text-slate-900 focus:outline-none cursor-pointer">
+            <option value="CONTROLLER">CONTROLLER (Full)</option>
+            <option value="OPERATOR">OPERATOR (Read/Inject)</option>
+          </select>
+        </div>
+
+        <!-- Audit Export -->
+        <button id="btn-export-md" type="button"
+          class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-mono text-[11px] transition cursor-pointer">
+          Audit .MD
+        </button>
+        <button id="btn-export-csv" type="button"
+          class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-mono text-[11px] transition cursor-pointer">
+          Audit .CSV
+        </button>
+
         <button id="btn-open-drawer" type="button"
           class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs transition cursor-pointer">
           + Simulate Invoice
@@ -175,9 +202,9 @@
         <div class="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between">
           <div>
             <h2 class="font-semibold text-slate-900">Human-in-the-Loop Pricing Governance</h2>
-            <p class="text-xs text-slate-500">RED-zone tickets are automatically held to prevent margin erosion from raw material cost spikes.</p>
+            <p class="text-xs text-slate-500">RED-zone tickets require <code class="font-mono text-slate-700">CONTROLLER</code> RBAC clearance before re-pricing executes.</p>
           </div>
-          <span class="font-mono text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700">Approver: Azka</span>
+          <span id="governance-role-badge" class="font-mono text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700">Active Role: CONTROLLER</span>
         </div>
         <div id="ticket-queue" class="space-y-3"></div>
       </div>
@@ -256,6 +283,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
