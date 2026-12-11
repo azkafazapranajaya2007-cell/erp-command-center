@@ -92,6 +92,7 @@ const StaticSandbox = (function () {
         { sku: "SKU-003", name: "Drip Filter Box (10 Sachets)", price: 24000, unitCost: 15800, maxDemand: 310 }
       ],
       tickets: [],
+      dismissedSkus: {},
       nextTicketId: 101,
       audits: [
         { invoice_number: "INV-2026-898", po_number: "PO-2026-898", billed_unit_price: 17800, effective_status: "MATCHED" },
@@ -130,7 +131,7 @@ const StaticSandbox = (function () {
       }
 
       const existingTicket = state.tickets.find(function (t) { return t.sku_code === s.sku; });
-      if (zone === "RED" && !existingTicket) {
+      if (zone === "RED" && !existingTicket && !state.dismissedSkus[s.sku]) {
         const proposedPrice = Math.ceil((s.unitCost * 1.38) / 500) * 500;
         state.tickets.push({
           id: state.nextTicketId++,
@@ -255,6 +256,7 @@ const StaticSandbox = (function () {
         if (sku) sku.price = ticket.proposed_price_idr;
         pushEvent("governance.ticket_approved", "controller-rbac");
       } else {
+        state.dismissedSkus[ticket.sku_code] = true;
         pushEvent("governance.ticket_rejected", "controller-rbac");
       }
       return computeSnapshot();
