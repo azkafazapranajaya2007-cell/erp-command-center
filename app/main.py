@@ -83,6 +83,10 @@ def create_app(
     frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
     if frontend_dir.exists():
         app.mount("/static", StaticFiles(directory=str(frontend_dir)), name="static")
+    @app.get("/app.js", include_in_schema=False)
+    def serve_root_app_js():
+        from fastapi.responses import FileResponse
+        return FileResponse(frontend_dir / "app.js")
 
     @app.get("/")
     async def serve_dashboard():

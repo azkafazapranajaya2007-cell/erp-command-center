@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Control Plane — Enterprise Operations & Governance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F8FAFC; color: #0F172A; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex text-[13px] antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Left Navigation Rail -->
+  <aside class="w-56 shrink-0 bg-white border-r border-slate-200 flex flex-col justify-between sticky top-0 h-screen">
+    <div>
+      <div class="px-4 py-4 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center">EC</div>
+          <div>
+            <div class="font-semibold text-slate-900 leading-none">ERP Control</div>
+            <div class="text-[11px] font-mono text-slate-500 mt-1">v1.1 · Control Plane</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="p-2.5 space-y-1 text-xs font-medium">
+        <button type="button" data-tab="overview" class="nav-tab w-full flex items-center justify-between px-3 py-2 rounded bg-slate-900 text-white cursor-pointer">
+          <span>Operations & Risk</span>
+          <span class="font-mono text-[10px] opacity-75">01</span>
+        </button>
+        <button type="button" data-tab="governance" class="nav-tab w-full flex items-center justify-between px-3 py-2 rounded text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span>Approval Queue</span>
+          <span id="nav-ticket-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">0</span>
+        </button>
+        <button type="button" data-tab="procurement" class="nav-tab w-full flex items-center justify-between px-3 py-2 rounded text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span>Procurement & Cash</span>
+          <span class="font-mono text-[10px] text-slate-400">03</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-3 border-t border-slate-200 space-y-2.5 bg-slate-50/70">
+      <div class="flex items-center justify-between text-[11px] font-mono">
+        <span class="text-slate-500">Event Stream</span>
+        <span id="ws-status" class="text-amber-600 font-semibold">CONNECTING</span>
+      </div>
+      <div class="flex items-center justify-between text-[11px] font-mono">
+        <span class="text-slate-500">Broker</span>
+        <span id="bus-backend" class="text-slate-700 font-medium truncate max-w-[115px]">Detecting...</span>
+      </div>
+      <div class="text-[11px] text-slate-500 leading-snug">
+        Connected engines: <span class="font-mono text-slate-700">procure-match</span>, <span class="font-mono text-slate-700">margin-pulse</span>, <span class="font-mono text-slate-700">finflow-ledger</span>.
+      </div>
+      <button id="btn-reset-demo" type="button"
+        class="w-full py-1.5 px-2.5 rounded border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 font-mono text-[11px] transition cursor-pointer">
+        Reset Demo Sandbox
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Breadcrumb & Action Bar -->
+    <header class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-400">Workspace</span>
+        <span class="text-slate-300">/</span>
+        <span id="page-title" class="font-semibold text-slate-900">Operations & Risk Overview</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- RBAC Role Switcher -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-[11px] font-mono">
+          <span class="text-slate-500">RBAC:</span>
+          <select id="rbac-role-select" class="bg-transparent font-semibold text-slate-900 focus:outline-none cursor-pointer">
+            <option value="CONTROLLER">CONTROLLER (Full)</option>
+            <option value="OPERATOR">OPERATOR (Read/Inject)</option>
+          </select>
+        </div>
+
+        <!-- Audit Export -->
+        <button id="btn-export-md" type="button"
+          class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-mono text-[11px] transition cursor-pointer">
+          Audit .MD
+        </button>
+        <button id="btn-export-csv" type="button"
+          class="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-mono text-[11px] transition cursor-pointer">
+          Audit .CSV
+        </button>
+
+        <button id="btn-open-drawer" type="button"
+          class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs transition cursor-pointer">
+          + Simulate Invoice
+        </button>
+        <button id="btn-sync" type="button"
+          class="px-3.5 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50">
+          <span id="sync-spinner" class="hidden h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Synchronize Pipeline</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace Body -->
+    <main class="p-6 max-w-6xl w-full mx-auto space-y-6 flex-1">
+
+      <!-- Inline Ledger Summary Strip -->
+      <dl class="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+        <div class="px-4 py-3.5">
+          <dt class="text-xs text-slate-500">Working Capital Limit</dt>
+          <dd id="kpi-capital" class="text-lg font-semibold font-mono tabular-nums text-slate-900 mt-0.5">Rp 0</dd>
+          <dd id="kpi-net-cash" class="text-[11px] font-mono text-slate-400 mt-0.5">Net Cash: Rp 0</dd>
+        </div>
+        <div class="px-4 py-3.5">
+          <dt class="text-xs text-slate-500">Projected Monthly Profit</dt>
+          <dd id="kpi-profit" class="text-lg font-semibold font-mono tabular-nums text-slate-900 mt-0.5">Rp 0</dd>
+          <dd id="kpi-budget-used" class="text-[11px] font-mono text-slate-400 mt-0.5">Budget Used: 0.0%</dd>
+        </div>
+        <div class="px-4 py-3.5">
+          <dt class="text-xs text-slate-500">Empirical Cost Volatility</dt>
+          <dd id="kpi-volatility" class="text-lg font-semibold font-mono tabular-nums text-slate-900 mt-0.5">0.00%</dd>
+          <dd id="kpi-samples" class="text-[11px] font-mono text-slate-400 mt-0.5">0 audit samples</dd>
+        </div>
+        <div class="px-4 py-3.5">
+          <dt class="text-xs text-slate-500">Pending Sign-Offs</dt>
+          <dd id="kpi-alerts" class="text-lg font-semibold font-mono tabular-nums text-rose-600 mt-0.5">0</dd>
+          <dd id="kpi-alerts-sub" class="text-[11px] font-mono text-slate-400 mt-0.5">RED zone guardrails</dd>
+        </div>
+      </dl>
+
+      <!-- TAB 1: OPERATIONS & RISK -->
+      <div id="tab-overview" class="tab-panel space-y-6">
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 class="font-semibold text-slate-900">SKU Unit Economics & Production Allocation</h2>
+              <p class="text-xs text-slate-500">Working capital allocation optimization & 5,000-iteration Monte Carlo risk simulation</p>
+            </div>
+            <span class="font-mono text-[11px] text-slate-500">MARGIN-PULSE ENGINE</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-mono uppercase text-slate-500">
+                  <th class="py-2.5 px-4">SKU / Product</th>
+                  <th class="py-2.5 px-4">Zone</th>
+                  <th class="py-2.5 px-4 text-right">Allocated Units</th>
+                  <th class="py-2.5 px-4 text-right">Capital Utilized</th>
+                  <th class="py-2.5 px-4 text-right">VaR 95% Floor</th>
+                  <th class="py-2.5 px-4 text-right">Est. Net Profit</th>
+                </tr>
+              </thead>
+              <tbody id="sku-table-body" class="divide-y divide-slate-200 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-slate-900">Profit-at-Risk Comparison (Mean vs VaR 95%)</h3>
+              <span class="font-mono text-[11px] text-slate-400">IDR / Month</span>
+            </div>
+            <div class="h-56">
+              <canvas id="parChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-lg flex flex-col max-h-[300px]">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="font-semibold text-slate-900">Event Bus Log</h3>
+              <span id="event-count" class="font-mono text-[11px] text-slate-500">0 events</span>
+            </div>
+            <div id="event-feed" class="divide-y divide-slate-100 overflow-y-auto flex-1 font-mono text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: GOVERNANCE QUEUE -->
+      <div id="tab-governance" class="tab-panel hidden space-y-4">
+        <div class="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-semibold text-slate-900">Human-in-the-Loop Pricing Governance</h2>
+            <p class="text-xs text-slate-500">RED-zone tickets require <code class="font-mono text-slate-700">CONTROLLER</code> RBAC clearance before re-pricing executes.</p>
+          </div>
+          <span id="governance-role-badge" class="font-mono text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700">Active Role: CONTROLLER</span>
+        </div>
+        <div id="ticket-queue" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 3: PROCUREMENT & CASH -->
+      <div id="tab-procurement" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-900">Recent PO–Invoice Audits</h3>
+            <span class="font-mono text-[11px] text-slate-400">procure_match.db</span>
+          </div>
+          <div id="audit-list" class="divide-y divide-slate-200 text-xs font-mono"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-900">FinFlow Liquidity Buckets</h3>
+            <span class="font-mono text-[11px] text-slate-400">finflow_db.json</span>
+          </div>
+          <div id="bucket-list" class="p-4 space-y-3 text-xs font-mono"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Slide-over Drawer for Invoice Injection -->
+  <div id="drawer-backdrop" class="hidden fixed inset-0 bg-slate-900/40 z-40 flex justify-end">
+    <div class="w-full max-w-md bg-white h-full shadow-xl border-l border-slate-200 flex flex-col justify-between p-6">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+          <div>
+            <h2 class="font-semibold text-slate-900 text-sm">Publish Upstream Approved Invoice</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Injects an event into stream <code class="font-mono text-slate-700">erp:procurement</code></p>
+          </div>
+          <button id="btn-close-drawer" type="button" class="text-slate-400 hover:text-slate-700 font-mono text-sm cursor-pointer">✕</button>
+        </div>
+
+        <form id="inject-form" class="mt-5 space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Invoice Number</label>
+            <input id="inp-inv" type="text" value="INV-2026-905"
+              class="w-full font-mono text-xs border border-slate-300 focus:border-slate-900 focus:outline-none rounded px-3 py-2" required />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Component / Material Code</label>
+            <input id="inp-item" type="text" value="MAT-KOPI-01"
+              class="w-full font-mono text-xs border border-slate-300 focus:border-slate-900 focus:outline-none rounded px-3 py-2" required />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Unit Cost (IDR)</label>
+              <input id="inp-price" type="number" value="22000" min="100" step="100"
+                class="w-full font-mono text-xs border border-slate-300 focus:border-slate-900 focus:outline-none rounded px-3 py-2 tabular-nums" required />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Variance vs PO (%)</label>
+              <input id="inp-var" type="number" value="15.0" step="0.1"
+                class="w-full font-mono text-xs border border-slate-300 focus:border-slate-900 focus:outline-none rounded px-3 py-2 tabular-nums" required />
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center gap-2">
+            <button id="btn-inject" type="submit"
+              class="flex-1 py-2 px-4 rounded bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+              <span id="inject-spinner" class="hidden h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span>Publish Event & Run Pipeline</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="text-[11px] text-slate-500 border-t border-slate-200 pt-3">
+        Dispatching this event recalibrates empirical cost volatility, re-runs the Monte Carlo PaR simulation, and queues a governance approval ticket if margins breach the RED threshold.
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=7"></script>
+</body>
+</html>
